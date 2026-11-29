@@ -181,7 +181,14 @@ export function Workspace() {
     const view = editorRef.current;
     if (!view || target.file !== project.activeFile) return false;
     if (view.state.sliceDoc(target.from, target.to) !== target.before) return false;
-    view.dispatch({ changes: { from: target.from, to: target.to, insert: code } });
+    // An insertion gets its own lines, so it never merges with the text around it.
+    let insert = code;
+    if (target.from === target.to) {
+      const line = view.state.doc.lineAt(target.from);
+      if (target.from > line.from) insert = `\n${insert}`;
+      if (target.from < line.to || !insert.endsWith("\n")) insert = `${insert}\n`;
+    }
+    view.dispatch({ changes: { from: target.from, to: target.to, insert } });
     view.focus();
     return true;
   }
@@ -276,7 +283,8 @@ export function Workspace() {
               projectName={project.project?.name ?? null}
               getContext={getEditorContext}
               getTarget={getEditTarget}
-              onCreateFile={project.createFile}
+              // Stays on the current file so an edit applied with it is not lost.
+              onCreateFile={(file, content) => project.createFile(file, content, false)}
               onApply={applyToEditor}
             />
           }
@@ -308,6 +316,7 @@ export function Workspace() {
           images={project.images}
           folders={project.folders}
           onInsertImage={insertImage}
+          onDeleteFile={project.deleteFile}
           onCreateFile={project.createFile}
           onCreateFolder={project.createFolder}
           onAddImages={project.addImages}

@@ -189,4 +189,9 @@ export const de: Record<string, string> = {
   fileRemoved: "gelöscht",
   fileMissing: "Diese Datei wurde auf dem PC gelöscht. Änderungen werden nicht gespeichert.",
   restoreFile: "Neu speichern",
+  reviewAll: "Alle Änderungen ansehen ({count})",
+  newFileHeader: "Neue Datei: {file}",
+  applyAll: "Alle anwenden",
+  deleteFile: "{file} löschen",
+  deleteFileConfirm: "„{file}“ in den Papierkorb verschieben?",
 };

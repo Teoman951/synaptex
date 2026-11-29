@@ -189,4 +189,9 @@ export const en: Record<string, string> = {
   fileRemoved: "deleted",
   fileMissing: "This file was deleted on your computer. Changes are not saved.",
   restoreFile: "Save again",
+  reviewAll: "Review all changes ({count})",
+  newFileHeader: "New file: {file}",
+  applyAll: "Apply all",
+  deleteFile: "Delete {file}",
+  deleteFileConfirm: "Move \"{file}\" to the recycle bin?",
 };

@@ -34,6 +34,19 @@ function buildTree(files: string[], images: string[], folders: string[]) {
   return root;
 }
 
+function DeleteButton({ path, onDelete }: { path: string; onDelete: (file: string) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={t("deleteFile", { file: path })}
+      onClick={() => onDelete(path)}
+      className="shrink-0 px-2 text-muted hover:text-red-400"
+    >
+      ×
+    </button>
+  );
+}
+
 interface FileListProps {
   files: string[];
   removedFiles: string[];
@@ -43,9 +56,10 @@ interface FileListProps {
   mainFile: string | null;
   onSelect: (file: string) => void;
   onInsertImage: (image: string) => void;
+  onDelete: (file: string) => void;
 }
 
-export function FileList({ files, removedFiles, images, folders, activeFile, mainFile, onSelect, onInsertImage }: FileListProps) {
+export function FileList({ files, removedFiles, images, folders, activeFile, mainFile, onSelect, onInsertImage, onDelete }: FileListProps) {
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const tree = useMemo(() => buildTree([...files, ...removedFiles], images, folders), [files, removedFiles, images, folders]);
 
@@ -96,16 +110,17 @@ export function FileList({ files, removedFiles, images, folders, activeFile, mai
               >
                 {t("insert")}
               </button>
+              <DeleteButton path={path} onDelete={onDelete} />
             </div>
           ) : (
+            <div key={path} className="group flex items-center">
             <button
-              key={path}
               type="button"
               title={path}
               disabled={removedFiles.includes(path)}
               onClick={() => onSelect(path)}
               style={indent}
-              className={`block w-full truncate py-1 pr-3 text-left text-xs hover:text-accent ${
+              className={`block min-w-0 flex-1 truncate py-1 pr-1 text-left text-xs hover:text-accent ${
                 path === activeFile ? "bg-surface text-accent" : "text-muted"
               } ${removedFiles.includes(path) ? "line-through opacity-50" : ""}`}
             >
@@ -113,6 +128,8 @@ export function FileList({ files, removedFiles, images, folders, activeFile, mai
               {path === mainFile && t("mainFile")}
               {removedFiles.includes(path) && ` (${t("fileRemoved")})`}
             </button>
+            {!removedFiles.includes(path) && <DeleteButton path={path} onDelete={onDelete} />}
+            </div>
           ),
         )}
       </>

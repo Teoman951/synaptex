@@ -191,11 +191,11 @@ export function useProject() {
     setProject((current) => (current ? { ...current, files: listed.files } : current));
   }
 
-  function createFile(file: string, content = "") {
+  function createFile(file: string, content = "", open = true) {
     return attempt(async () => {
       const created = await getDesktopApi()?.createFile(file, content);
       await refreshFiles();
-      if (created) await selectFile(created);
+      if (created && open) await selectFile(created);
     });
   }
 
@@ -219,6 +219,15 @@ export function useProject() {
   function addImages() {
     return attempt(async () => {
       await getDesktopApi()?.addImages();
+      await refreshFiles();
+    });
+  }
+
+  function deleteFile(file: string) {
+    if (!window.confirm(t("deleteFileConfirm", { file }))) return;
+    return attempt(async () => {
+      await getDesktopApi()?.trashFile(file);
+      if (openFiles.includes(file) && openFiles.length > 1) await closeFile(file);
       await refreshFiles();
     });
   }
@@ -311,6 +320,7 @@ export function useProject() {
     createFolder,
     addImages,
     importFiles,
+    deleteFile,
     content,
     setContent,
     engine,

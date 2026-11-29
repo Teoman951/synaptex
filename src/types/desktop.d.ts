@@ -217,6 +217,7 @@ export interface SynaptexDesktopApi {
   createFolder: (folder: string) => Promise<void>;
   addImages: () => Promise<string[]>;
   importFiles: (files: File[]) => Promise<string[]>;
+  trashFile: (file: string) => Promise<void>;
   compile: (mainFile: string, engine: Engine) => Promise<CompileResult>;
 }
 

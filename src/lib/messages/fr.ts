@@ -189,4 +189,9 @@ export const fr: Record<string, string> = {
   fileRemoved: "supprimé",
   fileMissing: "Ce fichier a été supprimé de l'ordinateur. Les modifications ne sont pas enregistrées.",
   restoreFile: "Enregistrer à nouveau",
+  reviewAll: "Voir toutes les modifications ({count})",
+  newFileHeader: "Nouveau fichier : {file}",
+  applyAll: "Tout appliquer",
+  deleteFile: "Supprimer {file}",
+  deleteFileConfirm: "Déplacer « {file} » vers la corbeille ?",
 };

@@ -23,6 +23,7 @@ interface ProjectSidebarProps {
   images: string[];
   folders: string[];
   onInsertImage: (image: string) => void;
+  onDeleteFile: (file: string) => void;
   onCreateFile: (name: string) => void;
   onCreateFolder: (name: string) => void;
   onAddImages: () => void;
@@ -46,6 +47,7 @@ export function ProjectSidebar({
   images,
   folders,
   onInsertImage,
+  onDeleteFile,
   onCreateFile,
   onCreateFolder,
   onAddImages,
@@ -140,6 +142,7 @@ export function ProjectSidebar({
             mainFile={mainFile}
             onSelect={onSelectFile}
             onInsertImage={onInsertImage}
+            onDelete={onDeleteFile}
           />
         )}
       </div>

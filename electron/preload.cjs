@@ -77,5 +77,6 @@ contextBridge.exposeInMainWorld("synaptexDesktop", {
   addImages: () => ipcRenderer.invoke("project:add-images"),
   // Paths exist only here: the sandboxed page cannot read them from a File.
   importFiles: (files) => ipcRenderer.invoke("project:import-files", files.map(webUtils.getPathForFile)),
+  trashFile: (file) => ipcRenderer.invoke("project:trash", file),
   compile: (mainFile, engine) => ipcRenderer.invoke("project:compile", mainFile, engine),
 });

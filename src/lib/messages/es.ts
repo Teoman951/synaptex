@@ -189,4 +189,9 @@ export const es: Record<string, string> = {
   fileRemoved: "eliminado",
   fileMissing: "Este archivo se eliminó del ordenador. Los cambios no se guardan.",
   restoreFile: "Guardar de nuevo",
+  reviewAll: "Ver todos los cambios ({count})",
+  newFileHeader: "Archivo nuevo: {file}",
+  applyAll: "Aplicar todo",
+  deleteFile: "Eliminar {file}",
+  deleteFileConfirm: "¿Mover \"{file}\" a la papelera?",
 };

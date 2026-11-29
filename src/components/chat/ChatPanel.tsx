@@ -35,45 +35,55 @@ function formatBytes(bytes: number) {
 
 const NEW_FILE_LINE = /NEW FILE:\s*(\S+)\s*$/;
 
-function MessageBody({
-  text,
-  onApply,
-  onCreateFile,
-}: {
-  text: string;
-  onApply: (code: string) => void;
-  onCreateFile: (file: string, content: string) => void;
-}) {
+interface ReplyChanges {
+  // Code blocks without a file name, joined, for the selection or cursor.
+  edit: string | null;
+  files: { path: string; content: string }[];
+}
+
+function changesOf(text: string): ReplyChanges {
+  const parts = text.split("```");
+  const edits: string[] = [];
+  const files: ReplyChanges["files"] = [];
+  parts.forEach((part, index) => {
+    if (index % 2 === 0 || index === parts.length - 1) return;
+    const code = part.replace(/^[a-z]*\n/i, "").trimEnd();
+    const path = parts[index - 1].trim().match(NEW_FILE_LINE)?.[1];
+    if (path) files.push({ path, content: code });
+    else edits.push(code);
+  });
+  return { edit: edits.length > 0 ? edits.join("\n\n") : null, files };
+}
+
+function MessageBody({ text, onReview }: { text: string; onReview: (changes: ReplyChanges) => void }) {
   // Odd parts are the contents of fenced code blocks.
   const parts = text.split("```");
-  return parts.map((part, index) => {
-    if (index % 2 === 0) return <p key={index} className="whitespace-pre-wrap">{part.trim()}</p>;
-    const code = part.replace(/^[a-z]*\n/i, "").trimEnd();
-    const newFile = parts[index - 1].trim().match(NEW_FILE_LINE)?.[1];
-    return (
-      <div key={index} className="my-2 rounded border border-line">
-        <pre className="max-h-48 overflow-auto p-2 font-mono text-[11px]">{code}</pre>
+  const changes = changesOf(text);
+  const count = (changes.edit ? 1 : 0) + changes.files.length;
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 0 ? (
+          <p key={index} className="whitespace-pre-wrap">
+            {part.trim()}
+          </p>
+        ) : (
+          <pre key={index} className="my-2 max-h-48 overflow-auto rounded border border-line p-2 font-mono text-[11px]">
+            {part.replace(/^[a-z]*\n/i, "").trimEnd()}
+          </pre>
+        ),
+      )}
+      {count > 0 && (
         <button
           type="button"
-          onClick={() => onApply(code)}
-          className="w-full border-t border-line p-1 text-xs text-accent hover:bg-canvas"
+          onClick={() => onReview(changes)}
+          className="mt-1 w-full rounded border border-line p-1 text-xs text-accent hover:bg-canvas"
         >
-          {t("viewChange")}
+          {t("reviewAll", { count })}
         </button>
-        {newFile && (
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm(t("createFileConfirm", { file: newFile }))) onCreateFile(newFile, code);
-            }}
-            className="w-full truncate border-t border-line p-1 text-xs text-accent hover:bg-canvas"
-          >
-            {t("createFile", { file: newFile })}
-          </button>
-        )}
-      </div>
-    );
-  });
+      )}
+    </>
+  );
 }
 
 const DIFF_STYLES = {
@@ -83,33 +93,48 @@ const DIFF_STYLES = {
 };
 const DIFF_PREFIX = { same: " ", removed: "-", added: "+" };
 
-interface ProposalProps {
-  target: EditTarget;
-  after: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-function Proposal({ target, after, onConfirm, onCancel }: ProposalProps) {
+function DiffBlock({ title, before, after }: { title: string; before: string; after: string }) {
   return (
-    <div className="border-t border-line p-2">
-      <p className="mb-1 font-medium">
-        {t("lineTarget", {
-          file: target.file,
-          line: target.line,
-          action: t(target.before ? "replaceText" : "insertText"),
-        })}
-      </p>
-      <pre className="max-h-48 overflow-auto rounded border border-line font-mono text-[11px]">
-        {diffLines(target.before, after).map((line, index) => (
+    <>
+      <p className="mt-2 mb-1 font-medium">{title}</p>
+      <pre className="max-h-40 overflow-auto rounded border border-line font-mono text-[11px]">
+        {diffLines(before, after).map((line, index) => (
           <div key={index} className={DIFF_STYLES[line.type]}>
             {DIFF_PREFIX[line.type]} {line.text}
           </div>
         ))}
       </pre>
+    </>
+  );
+}
+
+interface ProposalProps {
+  target: EditTarget | null;
+  changes: ReplyChanges;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+function Proposal({ target, changes, onConfirm, onCancel }: ProposalProps) {
+  return (
+    <div className="max-h-[50%] overflow-auto border-t border-line p-2">
+      {changes.edit !== null && target && (
+        <DiffBlock
+          title={t("lineTarget", {
+            file: target.file,
+            line: target.line,
+            action: t(target.before ? "replaceText" : "insertText"),
+          })}
+          before={target.before}
+          after={changes.edit}
+        />
+      )}
+      {changes.files.map((file) => (
+        <DiffBlock key={file.path} title={t("newFileHeader", { file: file.path })} before="" after={file.content} />
+      ))}
       <div className="mt-2 flex gap-3">
         <button type="button" onClick={onConfirm} className="rounded bg-accent px-2 py-1 font-medium text-canvas">
-          {t("apply")}
+          {t("applyAll")}
         </button>
         <button type="button" onClick={onCancel} className="text-muted hover:text-accent">
           {t("reject")}
@@ -136,7 +161,7 @@ export function ChatPanel({ projectName, getContext, getTarget, onApply, onCreat
   const [pendingReply, setPendingReply] = useState<string | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [proposal, setProposal] = useState<{ target: EditTarget; after: string } | null>(null);
+  const [proposal, setProposal] = useState<{ target: EditTarget | null; changes: ReplyChanges } | null>(null);
 
   const refresh = useCallback(async () => {
     const api = getDesktopApi();
@@ -159,9 +184,8 @@ export function ChatPanel({ projectName, getContext, getTarget, onApply, onCreat
 
   const totalBytes = conversations.reduce((sum, item) => sum + item.bytes, 0);
 
-  function propose(code: string) {
-    const target = getTarget();
-    if (target) setProposal({ target, after: code });
+  function review(changes: ReplyChanges) {
+    setProposal({ target: getTarget(), changes });
   }
 
   async function run(action: () => Promise<void>) {
@@ -294,7 +318,7 @@ export function ChatPanel({ projectName, getContext, getTarget, onApply, onCreat
             )}
             {current.messages.map((message, index) => (
               <div key={index} className={`mb-3 ${message.role === "user" ? "text-accent" : ""}`}>
-                <MessageBody text={message.content} onApply={propose} onCreateFile={onCreateFile} />
+                <MessageBody text={message.content} onReview={review} />
               </div>
             ))}
             {pendingReply === "" && (
@@ -310,7 +334,7 @@ export function ChatPanel({ projectName, getContext, getTarget, onApply, onCreat
                 ))}
               </p>
             )}
-            {pendingReply && <MessageBody text={pendingReply} onApply={propose} onCreateFile={onCreateFile} />}
+            {pendingReply && <MessageBody text={pendingReply} onReview={review} />}
           </div>
         </>
       )}
@@ -319,9 +343,11 @@ export function ChatPanel({ projectName, getContext, getTarget, onApply, onCreat
       {proposal && (
         <Proposal
           target={proposal.target}
-          after={proposal.after}
+          changes={proposal.changes}
           onConfirm={() => {
-            const applied = onApply(proposal.target, proposal.after);
+            const { target, changes } = proposal;
+            const applied = changes.edit === null || (target !== null && onApply(target, changes.edit));
+            for (const file of changes.files) onCreateFile(file.path, file.content);
             setError(applied ? null : t("staleChange"));
             setProposal(null);
           }}

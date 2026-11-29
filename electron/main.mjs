@@ -443,6 +443,15 @@ function registerProjectHandlers() {
     return added;
   });
 
+  ipcMain.handle("project:trash", async (_event, file) => {
+    if (!projectRoot || typeof file !== "string") throw new Error("No project open");
+    const target = path.resolve(projectRoot, file);
+    const extension = path.extname(target).toLowerCase();
+    const allowed = TEXT_EXTENSIONS.has(extension) || IMAGE_EXTENSIONS.has(extension);
+    if (!target.startsWith(projectRoot + path.sep) || !allowed) throw new Error("Invalid path");
+    await shell.trashItem(target);
+  });
+
   ipcMain.handle("project:read", (_event, file) => readFile(resolveInProject(file), "utf8"));
 
   ipcMain.handle("project:write", (_event, file, content) =>

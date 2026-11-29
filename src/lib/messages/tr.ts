@@ -189,4 +189,9 @@ export const tr: Record<string, string> = {
   fileRemoved: "silindi",
   fileMissing: "Bu dosya bilgisayarda silindi. Değişiklikler kaydedilmez.",
   restoreFile: "Yeniden kaydet",
+  reviewAll: "Tüm değişiklikleri gör ({count})",
+  newFileHeader: "Yeni dosya: {file}",
+  applyAll: "Tümünü uygula",
+  deleteFile: "{file} sil",
+  deleteFileConfirm: "\"{file}\" geri dönüşüm kutusuna taşınsın mı?",
 };
